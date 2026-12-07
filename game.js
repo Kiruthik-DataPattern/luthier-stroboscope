@@ -60,3 +60,80 @@ const dom = {
   message: document.getElementById('message'),
   restart: document.getElementById('restart')
 };
+const input = { left: false, right: false, flash: false, dash: false };
+let levelIndex = 0;
+let level = null;
+let player = null;
+let runState = 'play';
+let score = 0;
+let elapsed = 0;
+let levelTime = 0;
+let health = 3;
+let frozenCount = 0;
+let flashBattery = 100;
+let dashBattery = 100;
+let banner = { text: '', timer: 0 };
+let particles = [];
+let shake = 0;
+let accumulator = 0;
+let lastTime = 0;
+let paused = false;
+let hudClock = 0;
+let audio = null;
+
+function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+function formatTime(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = seconds - m * 60;
+  return String(m).padStart(2, '0') + ':' + s.toFixed(1).padStart(4, '0');
+}
+function angleDiff(a, b) {
+  let d = (a - b) % TAU;
+  if (d > Math.PI) d -= TAU;
+  if (d < -Math.PI) d += TAU;
+  return d;
+}
+function setMessage(text) {
+  dom.message.textContent = text;
+  dom.message.classList.toggle('alert', /miss|hit|low|fail|lost/i.test(text));
+}
+
+function loadLevel(index) {
+  levelIndex = index;
+  level = LEVELS[index];
+  levelTime = 0;
+  health = 3;
+  frozenCount = 0;
+  flashBattery = 100;
+  dashBattery = 100;
+  runState = 'play';
+  particles = [];
+  shake = 0;
+  banner = { text: level.name, timer: 1.8 };
+  player = { x: 60, w: 24, h: 36, vx: 0, invuln: 0, dash: 0, facing: 1 };
+  level.gears.forEach((gear, i) => {
+    gear.frozen = false;
+    gear.gapWidth = gear.gap;
+    gear.gapCenter = gear.angle + Math.PI * (i + 1) / 2;
+  });
+  setMessage(level.hint);
+  syncHud();
+}
+
+function restartLevel() { loadLevel(levelIndex); }
+function startRun() { score = 0; elapsed = 0; loadLevel(0); }
+
+function syncHud() {
+  dom.level.textContent = (levelIndex + 1) + ' / 2';
+  dom.frozen.textContent = frozenCount + ' / ' + level.gears.length;
+  dom.time.textContent = formatTime(elapsed);
+  dom.score.textContent = String(score).padStart(4, '0');
+  dom.flashBar.style.width = flashBattery + '%';
+  dom.dashBar.style.width = dashBattery + '%';
+  dom.health.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const bar = document.createElement('i');
+    if (i >= health) bar.className = 'empty';
+    dom.health.appendChild(bar);
+  }
+}
