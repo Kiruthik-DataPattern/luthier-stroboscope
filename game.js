@@ -215,7 +215,7 @@ for (const button of document.querySelectorAll('[data-key]')) {
   button.addEventListener('pointerup', () => { input[action] = false; });
   button.addEventListener('pointercancel', () => { input[action] = false; });
 }
-canvas.addEventListener('pointerdown', () => flashStrobe());
+canvas.addEventListener('pointerdown', () => { ensureAudio(); flashStrobe(); });
 dom.restart.addEventListener('click', restartLevel);
 
 function nearestGear() {
@@ -392,10 +392,11 @@ function drawGear(gear, index) {
   ctx.fill();
   ctx.restore();
 
+  const inRange = Math.abs(player.x + player.w / 2 - gear.x) < 110;
   ctx.font = '11px Consolas, monospace';
-  ctx.fillStyle = gear.frozen ? COLORS.teal : COLORS.muted;
+  ctx.fillStyle = gear.frozen ? COLORS.teal : inRange ? COLORS.paper : COLORS.muted;
   ctx.textAlign = 'center';
-  ctx.fillText(gear.frozen ? 'FROZEN' : 'GEAR ' + (index + 1), gear.x, GEAR_Y + 90);
+  ctx.fillText(gear.frozen ? 'FROZEN' : inRange ? 'IN RANGE' : 'GEAR ' + (index + 1), gear.x, GEAR_Y + 90);
   if (!gear.frozen && levelIndex === 0) {
     ctx.fillStyle = COLORS.muted;
     ctx.fillText('FLASH ON ARC', gear.x, GEAR_Y + 108);
