@@ -114,6 +114,7 @@ function loadLevel(index) {
   runState = 'play';
   particles = [];
   shake = 0;
+  strobeFlash = 0;
   banner = { text: level.name, timer: 1.8 };
   player = { x: 60, w: 24, h: 36, vx: 0, invuln: 0, dash: 0, facing: 1 };
   input.left = false;
