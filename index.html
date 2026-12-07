@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Luthier Stroboscope</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="masthead">
+      <div>
+        <p class="eyebrow">Bench study / 03</p>
+        <h1>Luthier Stroboscope</h1>
+      </div>
+      <p class="tagline">Flash on the teal arc. Keep both batteries alive.</p>
+    </header>
+    <div class="layout">
+      <section class="game-column">
+        <canvas id="game" width="960" height="540" aria-label="Luthier Stroboscope game"></canvas>
+        <div class="mobile-controls" aria-label="Touch controls">
+          <button type="button" data-key="left" aria-label="Move left">&larr;</button>
+          <button type="button" data-key="flash" aria-label="Flash stroboscope">Flash</button>
+          <button type="button" data-key="dash" aria-label="Dash">Dash</button>
+          <button type="button" data-key="right" aria-label="Move right">&rarr;</button>
+        </div>
+      </section>
+      <aside class="panel">
+        <section class="panel-section status-grid">
+          <div><span>Level</span><strong id="level">1 / 2</strong></div>
+          <div><span>Frozen</span><strong id="frozen">0 / 2</strong></div>
+          <div><span>Time</span><strong id="time">00:00.0</strong></div>
+          <div><span>Score</span><strong id="score">0000</strong></div>
+        </section>
+        <section class="panel-section">
+          <h2>Flash battery</h2>
+          <div class="meter"><i id="flashBar"></i></div>
+          <h2 class="second">Dash battery</h2>
+          <div class="meter"><i id="dashBar"></i></div>
+        </section>
+        <section class="panel-section">
+          <h2>Integrity</h2>
+          <div id="health" class="health" aria-label="Integrity points"></div>
+        </section>
+        <section class="panel-section controls">
+          <h2>Controls</h2>
+          <dl>
+            <div><dt>Move</dt><dd>A D / &larr; &rarr;</dd></div>
+            <div><dt>Flash</dt><dd>Space</dd></div>
+            <div><dt>Dash</dt><dd>Shift</dd></div>
+            <div><dt>Restart</dt><dd>R</dd></div>
+          </dl>
+        </section>
+        <p id="message" class="message" role="status">Stand near a gear and flash on the teal arc.</p>
+        <button id="restart" class="restart" type="button">Restart level <span>R</span></button>
+      </aside>
+    </div>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
