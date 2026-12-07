@@ -313,3 +313,222 @@ function completeLevel() {
     setMessage('Both benches tuned. Press R to run again.');
   }
 }
+function drawBackground() {
+  ctx.fillStyle = COLORS.bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = COLORS.grid;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = 48; x < W; x += 48) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); }
+  for (let y = 48; y < H; y += 48) { ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); }
+  ctx.stroke();
+  ctx.fillStyle = COLORS.wood;
+  ctx.fillRect(0, RAIL_Y + 4, W, H - RAIL_Y - 4);
+  ctx.fillStyle = COLORS.woodDark;
+  ctx.fillRect(0, RAIL_Y + 4, W, 5);
+  ctx.fillStyle = 'rgba(27, 24, 21, 0.25)';
+  for (let x = 30; x < W; x += 72) ctx.fillRect(x, RAIL_Y + 30, 36, 2);
+}
+
+function drawGear(gear, index) {
+  ctx.save();
+  ctx.translate(gear.x, GEAR_Y);
+  ctx.fillStyle = COLORS.woodDark;
+  for (let i = 0; i < 12; i++) {
+    ctx.save();
+    ctx.rotate(i * TAU / 12);
+    ctx.fillRect(51, -5, 12, 10);
+    ctx.restore();
+  }
+  ctx.fillStyle = '#2a2219';
+  ctx.beginPath();
+  ctx.arc(0, 0, 52, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = COLORS.wood;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, 0, 52, 0, TAU);
+  ctx.stroke();
+
+  if (!gear.frozen) {
+    ctx.strokeStyle = COLORS.teal;
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.arc(0, 0, 42, gear.gapCenter - gear.gapWidth / 2, gear.gapCenter + gear.gapWidth / 2);
+    ctx.stroke();
+    ctx.save();
+    ctx.rotate(gear.angle);
+    ctx.fillStyle = COLORS.brass;
+    ctx.fillRect(-3, -6, 52, 12);
+    ctx.fillStyle = COLORS.red;
+    ctx.fillRect(42, -8, 12, 16);
+    ctx.restore();
+  } else {
+    ctx.strokeStyle = COLORS.teal;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 42, 0, TAU);
+    ctx.stroke();
+    ctx.fillStyle = COLORS.teal;
+    ctx.fillRect(-14, -3, 10, 6);
+    ctx.fillRect(-2, -8, 6, 16);
+  }
+  ctx.fillStyle = COLORS.ink;
+  ctx.beginPath();
+  ctx.arc(0, 0, 10, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.font = '11px Consolas, monospace';
+  ctx.fillStyle = gear.frozen ? COLORS.teal : COLORS.muted;
+  ctx.textAlign = 'center';
+  ctx.fillText(gear.frozen ? 'FROZEN' : 'GEAR ' + (index + 1), gear.x, GEAR_Y + 90);
+  if (!gear.frozen && levelIndex === 0) {
+    ctx.fillStyle = COLORS.muted;
+    ctx.fillText('FLASH ON ARC', gear.x, GEAR_Y + 108);
+  }
+  ctx.textAlign = 'left';
+}
+
+function drawStrings() {
+  for (const s of level.strings) {
+    ctx.strokeStyle = COLORS.red;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(s.x, 390);
+    ctx.lineTo(s.x, 468);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(216, 97, 76, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(s.x - 9, 402);
+    ctx.lineTo(s.x + 9, 402);
+    ctx.moveTo(s.x - 9, 420);
+    ctx.lineTo(s.x + 9, 420);
+    ctx.moveTo(s.x - 9, 438);
+    ctx.lineTo(s.x + 9, 438);
+    ctx.stroke();
+    ctx.fillStyle = COLORS.ink;
+    ctx.fillRect(s.x - 9, 384, 18, 6);
+    ctx.fillRect(s.x - 9, 468, 18, 6);
+  }
+}
+
+function drawPlayer() {
+  if (player.invuln > 0 && Math.floor(player.invuln * 18) % 2 === 0) return;
+  const x = player.x;
+  const y = RAIL_Y - player.h + 4;
+  ctx.fillStyle = COLORS.ink;
+  ctx.fillRect(x + 4, y + 30, 6, 7);
+  ctx.fillRect(x + 15, y + 30, 6, 7);
+  ctx.fillStyle = COLORS.brass;
+  ctx.fillRect(x + 2, y + 10, 20, 21);
+  ctx.fillStyle = COLORS.teal;
+  ctx.fillRect(x + 6, y + 14, 12, 7);
+  ctx.fillStyle = COLORS.woodDark;
+  ctx.fillRect(x + 1, y + 7, 22, 4);
+  ctx.fillStyle = COLORS.red;
+  const lensX = player.facing > 0 ? x + 22 : x - 8;
+  ctx.fillRect(lensX, y + 16, 9, 6);
+  if (player.dash > 0) {
+    ctx.strokeStyle = COLORS.brass;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x - player.facing * 12, y + 18);
+    ctx.lineTo(x - player.facing * 32, y + 18);
+    ctx.stroke();
+  }
+}
+
+function drawParticles() {
+  for (const p of particles) {
+    ctx.globalAlpha = clamp(p.life / p.max, 0, 1);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x, p.y, p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawBanner() {
+  if (banner.timer <= 0) return;
+  ctx.globalAlpha = clamp(banner.timer, 0, 1);
+  ctx.fillStyle = COLORS.ink;
+  ctx.fillRect(W / 2 - 150, 28, 300, 38);
+  ctx.strokeStyle = 'rgba(233, 226, 209, 0.18)';
+  ctx.strokeRect(W / 2 - 150, 28, 300, 38);
+  ctx.fillStyle = COLORS.paper;
+  ctx.font = '600 15px Segoe UI, Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(banner.text, W / 2, 52);
+  ctx.textAlign = 'left';
+  ctx.globalAlpha = 1;
+}
+
+function drawOverlay() {
+  if (runState === 'play') return;
+  const cleared = runState === 'complete';
+  ctx.fillStyle = 'rgba(27, 24, 21, 0.9)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = COLORS.bg;
+  ctx.fillRect(W / 2 - 230, 172, 460, 190);
+  ctx.strokeStyle = cleared ? COLORS.teal : COLORS.red;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(W / 2 - 230, 172, 460, 190);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = cleared ? COLORS.teal : COLORS.red;
+  ctx.font = '600 27px Segoe UI, Arial, sans-serif';
+  ctx.fillText(cleared ? 'BENCHES TUNED' : 'BENCH FAILED', W / 2, 224);
+  ctx.fillStyle = COLORS.paper;
+  ctx.font = '14px Consolas, monospace';
+  ctx.fillText('Score ' + String(score).padStart(4, '0') + '   Time ' + formatTime(elapsed), W / 2, 266);
+  ctx.fillStyle = COLORS.muted;
+  ctx.font = '12px Consolas, monospace';
+  ctx.fillText(cleared ? 'Press R to run again' : 'Press R to retry this bench', W / 2, 310);
+  ctx.textAlign = 'left';
+}
+
+function draw() {
+  ctx.save();
+  if (shake > 0) ctx.translate((Math.random() - 0.5) * shake * 6, (Math.random() - 0.5) * shake * 6);
+  drawBackground();
+  level.gears.forEach(drawGear);
+  drawStrings();
+  drawParticles();
+  drawPlayer();
+  ctx.restore();
+  drawBanner();
+  drawOverlay();
+}
+
+const STEP = 1 / 120;
+function update(dt) {
+  levelTime += dt;
+  if (runState === 'play') elapsed += dt;
+  banner.timer = Math.max(0, banner.timer - dt);
+  shake = Math.max(0, shake - dt * 2.5);
+  for (const p of particles) {
+    p.life -= dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+  }
+  particles = particles.filter((p) => p.life > 0);
+  updateMovement(dt);
+  updateWorld(dt);
+  hudClock += dt;
+  if (hudClock > 0.1) { hudClock = 0; syncHud(); }
+}
+
+function frame(now) {
+  if (!lastTime) lastTime = now;
+  let delta = (now - lastTime) / 1000;
+  lastTime = now;
+  if (delta > 0.1) delta = 0.1;
+  if (paused) accumulator = 0;
+  else accumulator += delta;
+  while (!paused && accumulator >= STEP) { update(STEP); accumulator -= STEP; }
+  draw();
+  requestAnimationFrame(frame);
+}
+
+loadLevel(0);
+requestAnimationFrame(frame);
