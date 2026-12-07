@@ -219,3 +219,97 @@ function nearestGear() {
   }
   return best;
 }
+function tryDash() {
+  if (runState !== 'play' || dashBattery < DASH_COST || player.dash > 0) return;
+  dashBattery -= DASH_COST;
+  player.dash = DASH_TIME;
+  if (input.left && !input.right) player.facing = -1;
+  if (input.right && !input.left) player.facing = 1;
+  playTone('dash');
+  setMessage('Dash active - strings cannot catch you.');
+}
+
+function flashStrobe() {
+  if (runState !== 'play') return;
+  if (flashBattery < FLASH_COST) { setMessage('Flash battery too low. Wait for recharge.'); return; }
+  const gear = nearestGear();
+  if (!gear) { setMessage('Move closer to an unfrozen gear.'); return; }
+  flashBattery -= FLASH_COST;
+  const diff = Math.abs(angleDiff(gear.angle, gear.gapCenter));
+  if (diff <= gear.gapWidth / 2) {
+    gear.frozen = true;
+    frozenCount++;
+    score += 400;
+    playTone('freeze');
+    setMessage('Gear frozen. ' + frozenCount + ' of ' + level.gears.length + '.');
+    for (let i = 0; i < 12; i++) {
+      particles.push({
+        x: gear.x, y: GEAR_Y,
+        vx: (Math.random() - 0.5) * 180, vy: (Math.random() - 0.5) * 180,
+        life: 0.4, max: 0.4, size: 2 + Math.random() * 2, color: COLORS.teal
+      });
+    }
+    if (frozenCount === level.gears.length) completeLevel();
+  } else {
+    flashBattery = Math.max(0, flashBattery - 6);
+    gear.speed = Math.min(gear.speed + 0.05, 3);
+    playTone('miss');
+    setMessage('Missed the arc. Gear speed increased slightly.');
+  }
+}
+
+function takeHit() {
+  if (runState !== 'play' || player.invuln > 0 || player.dash > 0) return;
+  health--;
+  player.invuln = 1.3;
+  player.x = 60;
+  shake = 1;
+  playTone('hit');
+  if (health <= 0) {
+    runState = 'fail';
+    setMessage('String tension snapped. Press R to retry.');
+  } else {
+    setMessage('String hit. Dash through them next time.');
+  }
+}
+
+function updateMovement(dt) {
+  if (runState !== 'play') return;
+  const direction = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  const speed = player.dash > 0 ? DASH_SPEED : MOVE;
+  player.vx = direction * speed;
+  if (direction !== 0) player.facing = direction;
+  player.x = clamp(player.x + player.vx * dt, 0, W - player.w);
+  player.dash = Math.max(0, player.dash - dt);
+  player.invuln = Math.max(0, player.invuln - dt);
+  flashBattery = clamp(flashBattery + FLASH_CHARGE * dt, 0, 100);
+  dashBattery = clamp(dashBattery + DASH_CHARGE * dt, 0, 100);
+}
+
+function updateWorld(dt) {
+  for (const gear of level.gears) {
+    if (!gear.frozen) gear.angle = (gear.angle + gear.speed * dt) % TAU;
+  }
+  for (const string of level.strings) {
+    string.x += string.dir * string.speed * dt;
+    if (string.x <= string.min) { string.x = string.min; string.dir = 1; }
+    if (string.x >= string.max) { string.x = string.max; string.dir = -1; }
+    const barrier = { x: string.x - 3, y: 390, w: 6, h: 78 };
+    if (player.dash <= 0 && player.invuln <= 0 &&
+        player.x < barrier.x + barrier.w && player.x + player.w > barrier.x) {
+      takeHit();
+    }
+  }
+}
+
+function completeLevel() {
+  score += 1200 + Math.max(0, Math.round(200 - levelTime * 8));
+  playTone('clear');
+  if (levelIndex === 0) {
+    loadLevel(1);
+    setMessage('Second bench. Narrow arcs, live strings.');
+  } else {
+    runState = 'complete';
+    setMessage('Both benches tuned. Press R to run again.');
+  }
+}
