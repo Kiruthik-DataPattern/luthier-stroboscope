@@ -4,6 +4,7 @@ const ctx = canvas.getContext('2d');
 const W = canvas.width;
 const H = canvas.height;
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
+const REDUCE_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 canvas.width = W * DPR;
 canvas.height = H * DPR;
 ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -135,6 +136,8 @@ function syncHud() {
   dom.best.textContent = String(bestScore).padStart(4, '0');
   dom.flashBar.style.width = flashBattery + '%';
   dom.dashBar.style.width = dashBattery + '%';
+  dom.flashBar.style.background = flashBattery < 20 ? '#d8614c' : '#79c7b5';
+  dom.dashBar.style.background = dashBattery < 35 ? '#d8614c' : '#d9b26b';
   dom.health.innerHTML = '';
   for (let i = 0; i < 3; i++) {
     const bar = document.createElement('i');
@@ -269,7 +272,7 @@ function takeHit() {
   health--;
   player.invuln = 1.3;
   player.x = 60;
-  shake = 1;
+  shake = REDUCE_MOTION ? 0 : 1;
   playTone('hit');
   if (health <= 0) {
     runState = 'fail';
@@ -499,7 +502,7 @@ function drawOverlay() {
 
 function draw() {
   ctx.save();
-  if (shake > 0) ctx.translate((Math.random() - 0.5) * shake * 6, (Math.random() - 0.5) * shake * 6);
+  if (shake > 0 && !REDUCE_MOTION) ctx.translate((Math.random() - 0.5) * shake * 6, (Math.random() - 0.5) * shake * 6);
   drawBackground();
   level.gears.forEach(drawGear);
   drawStrings();
