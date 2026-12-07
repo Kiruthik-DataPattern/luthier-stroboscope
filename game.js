@@ -54,6 +54,7 @@ const dom = {
   frozen: document.getElementById('frozen'),
   time: document.getElementById('time'),
   score: document.getElementById('score'),
+  best: document.getElementById('best'),
   flashBar: document.getElementById('flashBar'),
   dashBar: document.getElementById('dashBar'),
   health: document.getElementById('health'),
@@ -81,6 +82,8 @@ let lastTime = 0;
 let paused = false;
 let hudClock = 0;
 let audio = null;
+let bestScore = 0;
+try { bestScore = Number(localStorage.getItem('luthierStroboscopeBest') || 0) || 0; } catch (error) { bestScore = 0; }
 
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 function formatTime(seconds) {
@@ -129,6 +132,7 @@ function syncHud() {
   dom.frozen.textContent = frozenCount + ' / ' + level.gears.length;
   dom.time.textContent = formatTime(elapsed);
   dom.score.textContent = String(score).padStart(4, '0');
+  dom.best.textContent = String(bestScore).padStart(4, '0');
   dom.flashBar.style.width = flashBattery + '%';
   dom.dashBar.style.width = dashBattery + '%';
   dom.health.innerHTML = '';
@@ -312,6 +316,10 @@ function completeLevel() {
     setMessage('Second bench. Narrow arcs, live strings.');
   } else {
     runState = 'complete';
+    if (score > bestScore) {
+      bestScore = score;
+      try { localStorage.setItem('luthierStroboscopeBest', String(bestScore)); } catch (error) { /* storage optional */ }
+    }
     setMessage('Both benches tuned. Press R to run again.');
   }
 }
