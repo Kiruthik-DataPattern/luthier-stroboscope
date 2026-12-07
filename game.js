@@ -75,6 +75,7 @@ let dashBattery = 100;
 let banner = { text: '', timer: 0 };
 let particles = [];
 let shake = 0;
+let strobeFlash = 0;
 let accumulator = 0;
 let lastTime = 0;
 let paused = false;
@@ -235,6 +236,7 @@ function flashStrobe() {
   const gear = nearestGear();
   if (!gear) { setMessage('Move closer to an unfrozen gear.'); return; }
   flashBattery -= FLASH_COST;
+  strobeFlash = 0.12;
   const diff = Math.abs(angleDiff(gear.angle, gear.gapCenter));
   if (diff <= gear.gapWidth / 2) {
     gear.frozen = true;
@@ -496,6 +498,10 @@ function draw() {
   drawParticles();
   drawPlayer();
   ctx.restore();
+  if (strobeFlash > 0) {
+    ctx.fillStyle = 'rgba(233, 226, 209, ' + (strobeFlash * 2.2).toFixed(3) + ')';
+    ctx.fillRect(0, 0, W, H);
+  }
   drawBanner();
   drawOverlay();
 }
@@ -506,6 +512,7 @@ function update(dt) {
   if (runState === 'play') elapsed += dt;
   banner.timer = Math.max(0, banner.timer - dt);
   shake = Math.max(0, shake - dt * 2.5);
+  strobeFlash = Math.max(0, strobeFlash - dt);
   for (const p of particles) {
     p.life -= dt;
     p.x += p.vx * dt;
