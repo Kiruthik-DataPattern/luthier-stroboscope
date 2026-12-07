@@ -39,13 +39,13 @@ const LEVELS = [
     name: 'Tension Bench',
     hint: 'Strings snap across the rail. Dash through them; flash on narrow arcs.',
     gears: [
-      { x: 180, angle: 0.2, speed: 1.7, gap: 0.78, frozen: false },
-      { x: 480, angle: 2.2, speed: 2.0, gap: 0.72, frozen: false },
-      { x: 780, angle: 4.0, speed: 1.8, gap: 0.8, frozen: false }
+      { x: 180, angle: 0.2, speed: 1.55, gap: 0.82, frozen: false },
+      { x: 480, angle: 2.2, speed: 1.8, gap: 0.76, frozen: false },
+      { x: 780, angle: 4.0, speed: 1.65, gap: 0.86, frozen: false }
     ],
     strings: [
-      { x: 340, min: 300, max: 450, dir: 1, speed: 78 },
-      { x: 630, min: 590, max: 740, dir: -1, speed: 92 }
+      { x: 340, min: 300, max: 450, dir: 1, speed: 70 },
+      { x: 630, min: 590, max: 740, dir: -1, speed: 82 }
     ]
   }
 ];
