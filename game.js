@@ -116,6 +116,10 @@ function loadLevel(index) {
   shake = 0;
   banner = { text: level.name, timer: 1.8 };
   player = { x: 60, w: 24, h: 36, vx: 0, invuln: 0, dash: 0, facing: 1 };
+  input.left = false;
+  input.right = false;
+  input.flash = false;
+  input.dash = false;
   level.gears.forEach((gear, i) => {
     gear.frozen = false;
     gear.gapWidth = gear.gap;
@@ -444,6 +448,13 @@ function drawPlayer() {
   ctx.fillStyle = COLORS.red;
   const lensX = player.facing > 0 ? x + 22 : x - 8;
   ctx.fillRect(lensX, y + 16, 9, 6);
+  ctx.fillStyle = COLORS.ink;
+  ctx.fillRect(x - 4, y - 12, 32, 4);
+  ctx.fillRect(x - 4, y - 6, 32, 4);
+  ctx.fillStyle = COLORS.teal;
+  ctx.fillRect(x - 3, y - 11, 30 * flashBattery / 100, 2);
+  ctx.fillStyle = COLORS.brass;
+  ctx.fillRect(x - 3, y - 5, 30 * dashBattery / 100, 2);
   if (player.dash > 0) {
     ctx.strokeStyle = COLORS.brass;
     ctx.lineWidth = 2;
