@@ -137,3 +137,85 @@ function syncHud() {
     dom.health.appendChild(bar);
   }
 }
+function ensureAudio() {
+  if (!audio) {
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtor) audio = new AudioCtor();
+  }
+  if (audio && audio.state === 'suspended') audio.resume();
+}
+
+function playTone(kind) {
+  if (!audio) return;
+  const presets = {
+    freeze: [740, 0.1, 'sine', 0.045],
+    miss: [150, 0.08, 'square', 0.025],
+    dash: [380, 0.09, 'triangle', 0.03],
+    hit: [120, 0.18, 'sawtooth', 0.05],
+    clear: [560, 0.2, 'triangle', 0.05]
+  };
+  const p = presets[kind];
+  if (!p) return;
+  const osc = audio.createOscillator();
+  const gain = audio.createGain();
+  osc.type = p[2];
+  osc.frequency.setValueAtTime(p[0], audio.currentTime);
+  gain.gain.setValueAtTime(p[3], audio.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + p[1]);
+  osc.connect(gain).connect(audio.destination);
+  osc.start();
+  osc.stop(audio.currentTime + p[1]);
+}
+
+const KEY_MAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+
+window.addEventListener('keydown', (event) => {
+  ensureAudio();
+  const action = KEY_MAP[event.code];
+  if (action) { event.preventDefault(); input[action] = true; }
+  if (event.code === 'Space') { event.preventDefault(); if (!input.flash) flashStrobe(); input.flash = true; }
+  if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') { event.preventDefault(); if (!input.dash) tryDash(); input.dash = true; }
+  if (event.code === 'KeyR') restartLevel();
+});
+
+window.addEventListener('keyup', (event) => {
+  const action = KEY_MAP[event.code];
+  if (action) { event.preventDefault(); input[action] = false; }
+  if (event.code === 'Space') input.flash = false;
+  if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') input.dash = false;
+});
+
+window.addEventListener('blur', () => {
+  input.left = false;
+  input.right = false;
+  input.flash = false;
+  input.dash = false;
+  paused = true;
+});
+window.addEventListener('focus', () => { paused = false; });
+
+for (const button of document.querySelectorAll('[data-key]')) {
+  const action = button.dataset.key;
+  button.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    ensureAudio();
+    button.setPointerCapture(event.pointerId);
+    input[action] = true;
+    if (action === 'flash') flashStrobe();
+    if (action === 'dash') tryDash();
+  });
+  button.addEventListener('pointerup', () => { input[action] = false; });
+  button.addEventListener('pointercancel', () => { input[action] = false; });
+}
+canvas.addEventListener('pointerdown', () => flashStrobe());
+dom.restart.addEventListener('click', restartLevel);
+
+function nearestGear() {
+  let best = null;
+  let distance = 110;
+  for (const gear of level.gears) {
+    const d = Math.abs(player.x + player.w / 2 - gear.x);
+    if (d < distance && !gear.frozen) { distance = d; best = gear; }
+  }
+  return best;
+}
